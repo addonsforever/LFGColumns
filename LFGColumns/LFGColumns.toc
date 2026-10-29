@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: LFG Columns
 ## Notes: Healers, tanks and damage side by side in the group finder, with one-click invite.
-## Version: 1.0
+## Version: 1.0.0
 
 Model.lua
 Invites.lua
