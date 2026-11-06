@@ -22,7 +22,11 @@ function ns.Collect()
       if p and name then
         local roles = p.lfgRoles or {}
         local style = info.generalPlaystyle
+        -- Where they are right now. Empty while they're offline or loading; a hidden value just shows nothing.
+        local zone = p.areaName
+        if isSecret(zone) or zone == "" then zone = nil end
         players[#players + 1] = {
+          zone = zone,
           resultID = id, name = name, level = p.level or 0, classFilename = p.classFilename,
           className = p.className or p.classFilename or "",
           roles = { tank = roles.tank == true, healer = roles.healer == true, dps = roles.dps == true },

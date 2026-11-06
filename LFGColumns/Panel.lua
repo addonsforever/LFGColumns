@@ -11,7 +11,7 @@ local WIDTH, MIN_WIDTH, GAP_X, ROW_H, HEADER_H, PAD = 620, 400, 52, 20, 22, 10
 local LEVEL_W, STYLE_W, INVITE_W = 20, 10, 46
 local COLUMNS = { { key = "healer", label = "Healers" }, { key = "tank", label = "Tanks" }, { key = "damage", label = "Damage" } }
 local HIDDEN_TEXT = "Group finder results are hidden inside dungeons"
-local GREY, GOLD, UNAVAILABLE = "|cff888888", "|cffffd100", "|cff808080"
+local GREY, GOLD, UNAVAILABLE, ZONE = "|cff888888", "|cffffd100", "|cff808080", "|cff8c9aa6"
 
 -- What's on screen vs the newest data. While the mouse is over the panel the screen keeps
 -- `shown*` and new data waits in `latest*`, so a row never changes under the cursor.
@@ -38,6 +38,7 @@ local function ShowTooltip(row)
   GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
   GameTooltip:AddLine(p.name, 1, 1, 1)
   GameTooltip:AddLine(("Level %d %s"):format(p.level, p.className), 0.8, 0.8, 0.8)
+  if p.zone then GameTooltip:AddLine(p.zone, 0.6, 0.65, 0.7) end
   if p.playstyle then GameTooltip:AddLine(p.playstyle, 0.6, 0.6, 0.6) end
   GameTooltip:Show()
 end
@@ -182,7 +183,11 @@ local function DrawRow(row, entry)
   local color = RAID_CLASS_COLORS[p.classFilename]
   -- Unavailable players (delisted, joined a group) stay in place, greyed out.
   local nameColor = p.unavailable and UNAVAILABLE or ("|c" .. (color and color.colorStr or "ffffffff"))
-  row.name:SetText(nameColor .. p.name .. "|r" .. (entry.also and (" " .. GREY .. entry.also .. "|r") or ""))
+  -- Name, other roles, then zone. The zone goes last so a narrow column cuts it off ("...") before
+  -- the name; the tooltip always has it in full.
+  row.name:SetText(nameColor .. p.name .. "|r"
+    .. (entry.also and (" " .. GREY .. entry.also .. "|r") or "")
+    .. (p.zone and (" " .. ZONE .. p.zone .. "|r") or ""))
   row.level:SetText(p.unavailable and (UNAVAILABLE .. p.level .. "|r") or tostring(p.level))
   row.style:SetText(p.playstyle and p.playstyle:sub(1, 1) or "")
   UpdateButton(row)
