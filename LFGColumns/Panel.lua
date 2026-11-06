@@ -7,8 +7,10 @@ ns.Panel = Panel
 
 -- WIDTH is the most the panel takes; it shrinks to the space right of the finder (MIN_WIDTH floor).
 -- GAP_X clears the finder's Listing/Browse/Who tab icons on its right edge.
-local WIDTH, MIN_WIDTH, GAP_X, ROW_H, HEADER_H, PAD = 620, 400, 52, 20, 22, 10
-local LEVEL_W, STYLE_W, INVITE_W = 20, 10, 46
+local WIDTH, MIN_WIDTH, GAP_X, ROW_H, HEADER_H, PAD = 900, 400, 52, 20, 22, 10
+local LEVEL_W, STYLE_W, INVITE_W, ZONE_W = 20, 10, 46, 84
+-- Narrowest column that still fits the zone slot plus ~90px of name.
+local ZONE_MIN_COL = 270
 local COLUMNS = { { key = "healer", label = "Healers" }, { key = "tank", label = "Tanks" }, { key = "damage", label = "Damage" } }
 local HIDDEN_TEXT = "Group finder results are hidden inside dungeons"
 local GREY, GOLD, UNAVAILABLE, ZONE = "|cff888888", "|cffffd100", "|cff808080", "|cff8c9aa6"
@@ -64,11 +66,17 @@ local function CreateRow(col, i)
   row.level:SetWidth(LEVEL_W)
   row.level:SetJustifyH("RIGHT")
   row.level:SetPoint("RIGHT", row.style, "LEFT", -3, 0)
+  -- Zone has its own slot so long names can't push it off; it cuts off with "..." on its own.
+  row.zone = row:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+  row.zone:SetWidth(ZONE_W)
+  row.zone:SetJustifyH("LEFT")
+  row.zone:SetWordWrap(false)
+  row.zone:SetPoint("RIGHT", row.level, "LEFT", -6, 0)
 
   row.nameButton = CreateFrame("Button", nil, row)
   row.nameButton:SetHeight(ROW_H)
   row.nameButton:SetPoint("LEFT", 4, 0)
-  row.nameButton:SetPoint("RIGHT", row.level, "LEFT", -4, 0)
+  row.nameButton:SetPoint("RIGHT", row.zone, "LEFT", -4, 0)
   row.name = row.nameButton:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   row.name:SetPoint("LEFT")
   row.name:SetPoint("RIGHT")
@@ -183,11 +191,10 @@ local function DrawRow(row, entry)
   local color = RAID_CLASS_COLORS[p.classFilename]
   -- Unavailable players (delisted, joined a group) stay in place, greyed out.
   local nameColor = p.unavailable and UNAVAILABLE or ("|c" .. (color and color.colorStr or "ffffffff"))
-  -- Name, other roles, then zone. The zone goes last so a narrow column cuts it off ("...") before
-  -- the name; the tooltip always has it in full.
-  row.name:SetText(nameColor .. p.name .. "|r"
-    .. (entry.also and (" " .. GREY .. entry.also .. "|r") or "")
-    .. (p.zone and (" " .. ZONE .. p.zone .. "|r") or ""))
+  row.name:SetText(nameColor .. p.name .. "|r" .. (entry.also and (" " .. GREY .. entry.also .. "|r") or ""))
+  -- "The Barrens" -> "Barrens": the article only costs width. The tooltip keeps the full name.
+  local zone = p.zone and p.zone:gsub("^The ", "") or ""
+  row.zone:SetText((p.unavailable and UNAVAILABLE or ZONE) .. zone .. "|r")
   row.level:SetText(p.unavailable and (UNAVAILABLE .. p.level .. "|r") or tostring(p.level))
   row.style:SetText(p.playstyle and p.playstyle:sub(1, 1) or "")
   UpdateButton(row)
@@ -222,6 +229,12 @@ function Panel.Fit(anchor)
     col.frame:SetWidth(colWidth)
     col.frame:ClearAllPoints()
     col.frame:SetPoint("TOPLEFT", PAD + (col.index - 1) * (colWidth + PAD), -PAD - 18)
+    -- Too narrow for a zone slot and a readable name: zone goes to the tooltip only.
+    local showZone = colWidth >= ZONE_MIN_COL
+    for _, row in ipairs(col.rows) do
+      row.zone:SetWidth(showZone and ZONE_W or 1)
+      row.zone:SetShown(showZone)
+    end
   end
 end
 
