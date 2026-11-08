@@ -21,12 +21,13 @@ local function Refresh()
 end
 ns.Refresh = Refresh
 
--- Coalesces bursts (one LFG_LIST_SEARCH_RESULT_UPDATED per result) into one redraw next frame.
--- Also defers restriction changes, which fire just before the restriction applies.
-function ns.RequestRefresh()
+-- Coalesces bursts into one redraw: next frame, or after `delay` seconds (player details trickle
+-- in one result at a time, so those wait a moment and redraw once). Also defers restriction
+-- changes, which fire just before the restriction applies.
+function ns.RequestRefresh(delay)
   if pending then return end
   pending = true
-  C_Timer.After(0, function() pending = false; ns.Safe(Refresh) end)
+  C_Timer.After(delay or 0, function() pending = false; ns.Safe(Refresh) end)
 end
 
 -- A single result changed (delisted, joined a group): grey it in place, no rebuild or re-sort.
@@ -72,7 +73,8 @@ events:SetScript("OnEvent", function(_, event, arg1)
   elseif event == "CHAT_MSG_SYSTEM" then
     ns.Safe(ns.OnSystemMessage, arg1)
   elseif event == "LFG_LIST_SEARCH_RESULT_UPDATED" then
-    ns.RequestAvailability()
+    -- On screen already: grey it in place if it left. Not yet (details just arrived): add it.
+    if ns.drawn[arg1] then ns.RequestAvailability() else ns.RequestRefresh(0.2) end
   else
     if event == "PLAYER_ENTERING_WORLD" then ns.Safe(Attach) end
     ns.RequestRefresh()

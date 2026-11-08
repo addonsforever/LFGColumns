@@ -3,6 +3,10 @@ local _, ns = ...
 
 local function isSecret(v) return issecretvalue ~= nil and issecretvalue(v) == true end
 
+-- Result IDs drawn by the last Collect. A result that isn't in here when it updates (its player's
+-- details arrived late, or it's new) needs a rebuild to show up; one that is just gets re-greyed.
+ns.drawn = {}
+
 -- Solo players from the current search, or nil, "hidden" when the game hides results (dungeons, encounters).
 function ns.Collect()
   -- Inside dungeons/encounters the game locks chat-related data, search results included.
@@ -11,7 +15,7 @@ function ns.Collect()
   end
   local _, ids = C_LFGList.GetFilteredSearchResults()
   if isSecret(ids) then return nil, "hidden" end
-  local players = {}
+  local players, drawn = {}, {}
   for _, id in ipairs(ids or {}) do
     local info = C_LFGList.GetSearchResultInfo(id)
     if isSecret(info) or (info and (isSecret(info.numMembers) or isSecret(info.isDelisted))) then return nil, "hidden" end
@@ -19,7 +23,10 @@ function ns.Collect()
       local p = C_LFGList.GetSearchResultPlayerInfo(id, 1)
       if isSecret(p) or (p and (isSecret(p.name) or isSecret(p.level) or isSecret(p.classFilename))) then return nil, "hidden" end
       local name = p and p.name or info.leaderName
-      if p and name then
+      -- The game fills a player's details in after the results arrive (Blizzard's own list redraws
+      -- each row on LFG_LIST_SEARCH_RESULT_UPDATED for this). Until class and level are known, wait.
+      if p and name and p.classFilename and p.level then
+        drawn[id] = true
         local roles = p.lfgRoles or {}
         local style = info.generalPlaystyle
         -- Where they are right now. Empty while they're offline or loading; a hidden value just shows nothing.
@@ -35,6 +42,7 @@ function ns.Collect()
       end
     end
   end
+  ns.drawn = drawn
   return players
 end
 

@@ -15,7 +15,7 @@ local COLUMNS = { { key = "healer", label = "Healers" }, { key = "tank", label =
 local HIDDEN_TEXT = "Group finder results are hidden inside dungeons"
 local GREY, GOLD, UNAVAILABLE, ZONE = "|cff888888", "|cffffd100", "|cff808080", "|cff8c9aa6"
 
--- What's on screen vs the newest data. While the mouse is over the panel the screen keeps
+-- What's on screen vs the newest data. While the mouse is over a player's row the screen keeps
 -- `shown*` and new data waits in `latest*`, so a row never changes under the cursor.
 local shownColumns, shownReason, latestColumns, latestReason
 
@@ -158,9 +158,21 @@ function Panel.Create(anchor)
   ns.InviteStateChanged = function() Panel.UpdateButtons() end
   -- Apply waiting updates once the mouse leaves the panel.
   f:SetScript("OnUpdate", Guard(function(self)
-    if Panel.paused and not self:IsMouseOver() then Panel.Render(latestColumns, latestReason) end
+    if Panel.paused and not Panel.HoveringRow() then Panel.Render(latestColumns, latestReason) end
   end))
   return f
+end
+
+-- Whether the mouse is on a row showing a player. Only then can a redraw move someone under the
+-- cursor; over an empty panel, a header or a gap, new results draw straight away.
+function Panel.HoveringRow()
+  if not Panel.columns then return false end
+  for _, col in pairs(Panel.columns) do
+    for _, row in ipairs(col.rows) do
+      if row.player and row:IsShown() and row:IsMouseOver() then return true end
+    end
+  end
+  return false
 end
 
 local function UpdateButton(row)
@@ -239,12 +251,12 @@ function Panel.Fit(anchor)
 end
 
 -- columns from ns.BuildColumns, or nil with reason "hidden" when the game hides results.
--- While the mouse is over the panel, new rows wait (Panel.paused) so nothing moves under the
+-- While the mouse is over a player's row, new rows wait (Panel.paused) so nothing moves under the
 -- cursor; clearing the list (results hidden) still applies at once, since it can't mis-invite.
 function Panel.Render(columns, reason)
   latestColumns, latestReason = columns, reason
   if not Panel.frame then return end
-  if columns and shownColumns and Panel.frame:IsMouseOver() then
+  if columns and shownColumns and Panel.HoveringRow() then
     Panel.paused = true
     Panel.UpdateButtons()
     return
