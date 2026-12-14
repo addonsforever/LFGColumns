@@ -42,6 +42,11 @@ local function ShowTooltip(row)
   GameTooltip:AddLine(("Level %d %s"):format(p.level, p.className), 0.8, 0.8, 0.8)
   if p.zone then GameTooltip:AddLine(p.zone, 0.6, 0.65, 0.7) end
   if p.playstyle then GameTooltip:AddLine(p.playstyle, 0.6, 0.6, 0.6) end
+  -- Their listing note, quoted and wrapped like in the finder's own tooltip.
+  if p.comment then
+    GameTooltip:AddLine(" ")
+    GameTooltip:AddLine((LFG_LIST_COMMENT_FORMAT or "\"%s\""):format(p.comment), 1, 1, 1, true)
+  end
   GameTooltip:Show()
 end
 
