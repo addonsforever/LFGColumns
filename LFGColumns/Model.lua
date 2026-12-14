@@ -32,8 +32,11 @@ function ns.Collect()
         -- Where they are right now. Empty while they're offline or loading; a hidden value just shows nothing.
         local zone = p.areaName
         if isSecret(zone) or zone == "" then zone = nil end
+        -- The note they wrote on their listing (what Blizzard's tooltip shows in quotes). Same rules as zone.
+        local comment = info.comment
+        if isSecret(comment) or comment == "" then comment = nil end
         players[#players + 1] = {
-          zone = zone,
+          zone = zone, comment = comment,
           resultID = id, name = name, level = p.level or 0, classFilename = p.classFilename,
           className = p.className or p.classFilename or "",
           roles = { tank = roles.tank == true, healer = roles.healer == true, dps = roles.dps == true },
